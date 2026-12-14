@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111f"><meta name="description" content="LSPD Gaming — an LSPDFR and GTA V single-player law enforcement gaming community. Serve. Protect. Patrol.">
+<title>LSPD Gaming | Serve. Protect. Patrol.</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#0d1b2d;--panel2:#12243a;--line:#203550;--blue:#3b82f6;--ice:#bfdbfe;--text:#f3f7ff;--muted:#9fb2ca}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -15%,#17345b 0,transparent 45%),var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+.layout{display:flex;min-height:100vh}.sidebar{width:260px;flex-shrink:0;background:#081321;border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;gap:24px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:12px}.badge-logo{width:48px;height:48px;border-radius:14px;background:linear-gradient(145deg,#2563eb,#0b1b34);display:grid;place-items:center;font-size:25px;border:1px solid #4d83d9}.brand strong{display:block;letter-spacing:.08em}.brand small{color:var(--muted);font-size:11px;letter-spacing:.12em}
+.nav-label{color:#6f8aa9;font-size:11px;font-weight:800;letter-spacing:.16em;padding:0 12px}.nav{display:grid;gap:7px}.nav a{padding:11px 12px;color:var(--muted);text-decoration:none;border-radius:10px;display:flex;gap:12px;align-items:center;font-weight:650;transition:.15s}.nav a:hover,.nav a.active{background:#142b47;color:white}.nav a.active{box-shadow:inset 3px 0 var(--blue)}.sidebar-bottom{margin-top:auto;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:15px}.sidebar-bottom p{margin:4px 0 12px;color:var(--muted);font-size:13px}
+main{max-width:1150px;width:100%;padding:36px clamp(18px,5vw,64px) 60px;margin:0 auto}.topbar{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:36px}.crumb{color:var(--muted);font-size:13px}.status{display:inline-flex;align-items:center;gap:8px;border:1px solid #23523e;color:#8ce0b4;background:#0b241d;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:700}.dot{width:7px;height:7px;border-radius:50%;background:#45d483}
+.hero{padding:clamp(26px,5vw,55px);border:1px solid #28466a;border-radius:24px;background:linear-gradient(125deg,rgba(16,39,67,.98),rgba(9,22,39,.82)),radial-gradient(circle at 80% 30%,#244e86,transparent 45%);position:relative;overflow:hidden}.hero:after{content:"🚔";position:absolute;font-size:clamp(90px,20vw,210px);right:4%;top:8%;opacity:.08;transform:rotate(-8deg)}.eyebrow{color:var(--ice);font-size:12px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}.hero h1{font-size:clamp(38px,6vw,70px);line-height:1.05;margin:14px 0;letter-spacing:-.04em;max-width:720px}.hero h1 span{color:#76aaff}.hero p{color:#bdcce0;max-width:620px;font-size:17px}.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}.btn{display:inline-flex;text-decoration:none;align-items:center;justify-content:center;padding:11px 17px;border-radius:11px;font-weight:800;border:1px solid #355476;color:white;background:#142943}.btn.primary{background:#2563eb;border-color:#3b82f6}.section{padding-top:38px;scroll-margin-top:25px}.section-head{display:flex;align-items:end;justify-content:space-between;gap:14px;margin-bottom:17px}.section h2{font-size:25px;margin:0;letter-spacing:-.02em}.section-head p{color:var(--muted);margin:4px 0 0;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);padding:20px;border-radius:16px}.card .icon{font-size:25px}.card h3{margin:9px 0 5px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:14px}.tag{display:inline-block;margin-top:14px;color:#9fc5ff;background:#102b4d;border:1px solid #24456e;padding:4px 8px;border-radius:7px;font-size:11px;font-weight:800}
+.updates{border:1px solid var(--line);background:var(--panel);border-radius:16px;overflow:hidden}.update{display:flex;gap:16px;padding:18px 20px;border-bottom:1px solid var(--line)}.update:last-child{border-bottom:0}.update .date{min-width:82px;color:#91b9f4;font-size:12px;font-weight:800}.update h3{margin:0 0 3px;font-size:15px}.update p{margin:0;color:var(--muted);font-size:14px}.foot{margin-top:45px;padding-top:20px;border-top:1px solid var(--line);color:#7188a4;font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:850px){.sidebar{width:215px;padding:20px 12px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.layout{display:block}.sidebar{position:relative;height:auto;width:100%;padding:13px 16px;border-right:0;border-bottom:1px solid var(--line);gap:12px}.brand{padding:3px 5px}.nav-label{display:none}.nav{display:flex;overflow-x:auto;gap:5px;padding-bottom:2px}.nav a{white-space:nowrap;padding:8px 11px;font-size:13px}.nav a span{display:none}.sidebar-bottom{display:none}main{padding:22px 15px 40px}.topbar{margin-bottom:20px}.cards{grid-template-columns:1fr}.hero{border-radius:18px}.hero p{font-size:15px}.section{padding-top:28px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+<div class="brand"><div class="badge-logo">🚔</div><div><strong>LSPD GAMING</strong><small>SERVE • PROTECT • PATROL</small></div></div>
+<div class="nav-label">COMMUNITY HUB</div>
+<nav class="nav" aria-label="Main navigation">
+<a class="active" href="#home">🏠 <span>Home</span></a><a href="#community">👥 <span>Community</span></a><a href="#lspdfr">🚓 <span>LSPDFR</span></a><a href="#updates">📡 <span>Updates</span></a><a href="#about">ℹ️ <span>About</span></a>
+</nav>
+<div class="sidebar-bottom"><strong>Ready to patrol?</strong><p>Join fellow LSPDFR enthusiasts and share your stories, mods, and clips.</p><a class="btn primary" href="https://discord.com/app">Open Discord ↗</a></div>
+</aside>
+<main>
+<div class="topbar"><div class="crumb">LSPD Gaming / <strong>Community Home</strong></div><div class="status"><span class="dot"></span> COMMUNITY HUB</div></div>
+<section id="home" class="hero">
+<div class="eyebrow">GTA V • SINGLE-PLAYER • LSPDFR</div><h1>Serve. Protect.<br><span>Patrol.</span></h1>
+<p>Welcome to LSPD Gaming — a community built around LSPDFR, immersive GTA V single-player law enforcement roleplay, patrol stories, mods, and gaming clips.</p>
+<div class="actions"><a class="btn primary" href="https://discord.com/app">Join the Community ↗</a><a class="btn" href="#lspdfr">Explore the Hub ↓</a></div>
+</section>
+<section id="community" class="section"><div class="section-head"><div><h2>Community Center</h2><p>A place to connect, share, and ride along.</p></div></div><div class="cards">
+<article class="card"><div class="icon">👮</div><h3>Meet the Community</h3><p>Connect with fellow gamers, introduce yourself, and talk about your latest patrols.</p><span class="tag">COMMUNITY</span></article>
+<article class="card"><div class="icon">🎥</div><h3>Clips & Screenshots</h3><p>Show off memorable traffic stops, pursuits, screenshots, and cinematic moments.</p><span class="tag">MEDIA</span></article>
+<article class="card"><div class="icon">💡</div><h3>Ideas & Feedback</h3><p>Help shape the community with thoughtful suggestions and creative ideas.</p><span class="tag">FEEDBACK</span></article>
+</div></section>
+<section id="lspdfr" class="section"><div class="section-head"><div><h2>LSPDFR & Patrol</h2><p>Everything centered on single-player law enforcement gaming.</p></div></div><div class="cards">
+<article class="card"><div class="icon">🚓</div><h3>LSPDFR Gameplay</h3><p>Build immersive patrols in GTA V single-player and share your experiences.</p></article>
+<article class="card"><div class="icon">🧰</div><h3>Mods & Setup</h3><p>Discuss modding, installation tips, compatibility, and troubleshooting.</p></article>
+<article class="card"><div class="icon">📻</div><h3>Patrol Inspiration</h3><p>Discover scenario ideas, roleplay prompts, and ways to keep each shift fresh.</p></article>
+</div></section>
+<section id="updates" class="section"><div class="section-head"><div><h2>Updates Center</h2><p>Project notes and community hub improvements.</p></div></div><div class="updates">
+<div class="update"><div class="date">DEC 14, 2026</div><div><h3>Website foundation started</h3><p>Added a responsive community home, sidebar navigation, and dedicated LSPDFR and updates sections.</p></div></div>
+<div class="update"><div class="date">DEC 14, 2026</div><div><h3>Discord setup refined</h3><p>Setup flow now checks for welcome and rules panels to avoid duplicate posts.</p></div></div>
+<div class="update"><div class="date">COMING NEXT</div><div><h3>Community features</h3><p>Planned: richer server information, staff overview, and a polished updates feed.</p></div></div>
+</div></section>
+<section id="about" class="section"><div class="section-head"><div><h2>About LSPD Gaming</h2><p>One community. Every patrol.</p></div></div><div class="card"><h3>Our focus</h3><p>LSPD Gaming is for fans of LSPDFR and GTA V single-player police roleplay. We aim to provide a welcoming space for gaming discussions, mod support, patrol creativity, and sharing content. This community website is an evolving project.</p><span class="tag">SERVE • PROTECT • PATROL</span></div></section>
+<footer class="foot"><span>© 2026 LSPD Gaming</span><span>Built for LSPDFR & GTA V Single-Player</span></footer>
+</main>
+</div>
+<script>
+const links=[...document.querySelectorAll('.nav a')];function active(){let id=location.hash||'#home';links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')===id))}window.addEventListener('hashchange',active);active();
+</script>
+</body></html>
