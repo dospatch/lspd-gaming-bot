@@ -30,7 +30,7 @@ Invite the bot with the `bot` and `applications.commands` scopes. The setup help
 - `/lspd-setup` creates the starter layout while keeping matching channels and roles; it does not delete legacy items.
 - `/lspd-welcome-setup` only checks/creates welcome and rules channels and updates bot-authored welcome/rules panels.
 - `/lspd-staff-setup` checks staff roles and the private Staff Workshop category. It reconciles the category's intended staff access and synchronizes staff-channel permissions to the category.
-- `/lspd-cleanup-fivem` is an explicit administrator-invoked cleanup action for a channel named `fivem-chat`; it does not run automatically.
+- `/lspd-audit` is a read-only scan for duplicate matching roles, categories, and channels; it does not change or delete anything.\n- `/lspd-cleanup-fivem` is an explicit administrator-invoked cleanup action for a channel named `fivem-chat`; it does not run automatically.
 
 ## Website deployment
 
