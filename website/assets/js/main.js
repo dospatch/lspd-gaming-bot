@@ -1,0 +1,1 @@
+const links=[...document.querySelectorAll('.nav a')];function active(){let id=location.hash||'#home';links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')===id))}window.addEventListener('hashchange',active);active();
