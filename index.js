@@ -119,12 +119,8 @@ client.on('interactionCreate',async i=>{
     result={madeRoles,madeCategories,madeChannels};
    } else {
     result=await runBaseSetup(i.guild);
-    if(i.commandName==='lspd-welcome-setup'){
-     const welcome=i.guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.name==='welcome');
-     const rules=i.guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.name==='rules');
-     if(welcome)await welcome.send({embeds:[new EmbedBuilder().setColor(0x1f4e79).setTitle('🚔 Welcome to LSPD Gaming').setDescription('Welcome to the community! Whether you play LSPDFR and GTA V single-player, we are glad to have you here.\n\nIntroduce yourself, connect with fellow gamers, and enjoy your patrols. Please read the rules before participating.').setFooter({text:'Serve. Protect. Patrol.'})]});
-     if(rules)await rules.send({embeds:[new EmbedBuilder().setColor(0x1f4e79).setTitle('📋 LSPD Gaming Community Rules').setDescription('1. Treat every member with respect.\n2. No harassment, hate speech, or personal attacks.\n3. Keep content and discussions appropriate for the community.\n4. No spam or unsolicited advertising.\n5. Follow Discord Terms and Community Guidelines.\n6. Use the correct channels and keep topics relevant.\n7. Listen to staff and report concerns privately.\n8. Do not share private information.\n\nBy participating, you agree to follow these rules.') ]});
-    }
+    await ensureStarterPanels(i.guild);
+
    }
    return i.editReply('✅ LSPD setup finished without deleting anything.\n**New roles:** '+result.madeRoles+'\n**New categories:** '+result.madeCategories+'\n**New channels:** '+result.madeChannels+'\nExisting matching items were kept.');
   }catch(e){console.error('Setup command failed:',e);return i.editReply('⚠️ Setup stopped due to a permissions or Discord API issue. Check that the bot has Manage Roles and Manage Channels, and that its role is above the roles it should manage.');}
