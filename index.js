@@ -62,6 +62,18 @@ async function ensureTextChannel(guild,name,category,topic){
  else if(category&&ch.parentId!==category.id) await ch.setParent(category.id,{lockPermissions:false,reason:'Organize LSPD Gaming channels'});
  return ch;
 }
+async function ensureStarterPanels(guild){
+ const welcome=guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.name==='welcome');
+ const rules=guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.name==='rules');
+ const postIfMissing=async(channel,title,embed)=>{
+  if(!channel)return;
+  const recent=await channel.messages.fetch({limit:30}).catch(()=>null);
+  const already=recent?.some(m=>m.author.id===client.user.id&&m.embeds.some(e=>e.title===title));
+  if(!already)await channel.send({embeds:[embed]});
+ };
+ await postIfMissing(welcome,'🚔 Welcome to LSPD Gaming',new EmbedBuilder().setColor(0x1f4e79).setTitle('🚔 Welcome to LSPD Gaming').setDescription('Welcome to our LSPDFR and GTA V single-player police gaming community!\n\nIntroduce yourself, connect with fellow gamers, share mods and clips, and enjoy your patrols. Please read the rules before participating.').setFooter({text:'Serve. Protect. Patrol.'}));
+ await postIfMissing(rules,'📋 LSPD Gaming Community Rules',new EmbedBuilder().setColor(0x1f4e79).setTitle('📋 LSPD Gaming Community Rules').setDescription('1. Treat every member with respect.\n2. No harassment, hate speech, or personal attacks.\n3. Keep content appropriate for the community.\n4. No spam or unsolicited advertising.\n5. Follow Discord Terms and Community Guidelines.\n6. Use the correct channels and keep topics relevant.\n7. Listen to staff and report concerns privately.\n8. Do not share private information.\n9. Keep LSPDFR/GTA V single-player content on topic.\n\nBy participating, you agree to follow these rules.'));
+}
 async function runBaseSetup(guild){
  let madeRoles=0,madeCategories=0,madeChannels=0;
  const roles=[];
