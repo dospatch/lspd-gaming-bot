@@ -66,17 +66,18 @@ async function ensureTextChannel(guild,name,category,topic){
  else if(category&&ch.parentId!==category.id) await ch.setParent(category.id,{lockPermissions:false,reason:'Organize LSPD Gaming channels'});
  return ch;
 }
-async function ensureStarterPanels(guild){
- const welcome=guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.name==='welcome');
- const rules=guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.name==='rules');
- const postIfMissing=async(channel,title,embed)=>{
+async function ensureStarterPanels(guild, suppliedChannels={}){
+ const welcome=suppliedChannels.welcome||guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.name==='welcome');
+ const rules=suppliedChannels.rules||guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.name==='rules');
+ const postOrUpdate=async(channel,title,embed)=>{
   if(!channel)return;
   const recent=await channel.messages.fetch({limit:30}).catch(()=>null);
-  const already=recent?.some(m=>m.author.id===client.user.id&&m.embeds.some(e=>e.title===title));
-  if(!already)await channel.send({embeds:[embed]});
+  const existing=recent?.find(m=>m.author.id===client.user.id&&m.embeds.some(e=>e.title===title));
+  if(existing) await existing.edit({embeds:[embed]});
+  else await channel.send({embeds:[embed]});
  };
- await postIfMissing(welcome,'🚔 Welcome to LSPD Gaming',new EmbedBuilder().setColor(0x1f4e79).setTitle('🚔 Welcome to LSPD Gaming').setDescription('Welcome to our LSPDFR and GTA V single-player police gaming community!\n\nIntroduce yourself, connect with fellow gamers, share mods and clips, and enjoy your patrols. Please read the rules before participating.').setFooter({text:'Serve. Protect. Patrol.'}));
- await postIfMissing(rules,'📋 LSPD Gaming Community Rules',new EmbedBuilder().setColor(0x1f4e79).setTitle('📋 LSPD Gaming Community Rules').setDescription('1. Treat every member with respect.\n2. No harassment, hate speech, or personal attacks.\n3. Keep content appropriate for the community.\n4. No spam or unsolicited advertising.\n5. Follow Discord Terms and Community Guidelines.\n6. Use the correct channels and keep topics relevant.\n7. Listen to staff and report concerns privately.\n8. Do not share private information.\n9. Keep LSPDFR/GTA V single-player content on topic.\n\nBy participating, you agree to follow these rules.'));
+ await postOrUpdate(welcome,'🚔 Welcome to LSPD Gaming',new EmbedBuilder().setColor(0x1f4e79).setTitle('🚔 Welcome to LSPD Gaming').setDescription('Welcome to **LSPD Gaming** — your home for LSPDFR, GTA V Single-Player Police Roleplay, and all things law enforcement gaming!\n\nWhether you are a seasoned patrol officer or just starting your journey into LSPDFR, we are glad to have you here. Connect with fellow gamers, share patrol experiences, screenshots, clips, mods, and immersive gameplay.\n\n🚨 **WHAT YOU CAN DO HERE**\n• Meet fellow officers and introduce yourself.\n• Share patrol experiences, screenshots, and gameplay clips.\n• Discover and discuss LSPDFR mods, plugins, and setups.\n• Get help with GTA V, LSPDFR, and mod troubleshooting.\n• Showcase traffic stops, pursuits, and calls.\n• Connect with the community and help it grow.\n\n📋 **BEFORE YOU HIT THE STREETS**\nPlease read the server rules and keep things friendly, respectful, and on topic.\n\nYour next patrol starts here. Lights on, radio ready, and stay safe out there!').setFooter({text:'🚔 Serve. Protect. Patrol. Welcome to the force!'}));
+ await postOrUpdate(rules,'📋 LSPD Gaming Community Rules',new EmbedBuilder().setColor(0x1f4e79).setTitle('📋 LSPD Gaming Community Rules').setDescription('1. Treat every member with respect.\n2. No harassment, hate speech, or personal attacks.\n3. Keep content appropriate for the community.\n4. No spam or unsolicited advertising.\n5. Follow Discord Terms and Community Guidelines.\n6. Use the correct channels and keep topics relevant.\n7. Listen to staff and report concerns privately.\n8. Do not share private information.\n9. Keep LSPDFR/GTA V single-player content on topic.\n\nBy participating, you agree to follow these rules.'));
 }
 async function runBaseSetup(guild){
  let madeRoles=0,madeCategories=0,madeChannels=0;
@@ -126,10 +127,24 @@ client.on('interactionCreate',async i=>{
     const cat=await ensureCategory(i.guild,group.category,staffRoles);if(!existedCat)madeCategories++;
     for(const [name,topic] of group.channels){const existed=i.guild.channels.cache.some(c=>c.type===ChannelType.GuildText&&c.name===name);await ensureTextChannel(i.guild,name,cat,topic);if(!existed)madeChannels++;}
     result={madeRoles,madeCategories,madeChannels};
+   } else if(i.commandName==='lspd-welcome-setup'){
+    let madeChannels=0;
+    const ensureWelcomeChannel=async(name,topic)=>{
+     let channel=i.guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.name===name);
+     if(!channel){
+      const infoCategory=i.guild.channels.cache.find(c=>c.type===ChannelType.GuildCategory&&c.name==='🚔 LSPD INFORMATION');
+      channel=await i.guild.channels.create({name,type:ChannelType.GuildText,parent:infoCategory?.id,topic,reason:'LSPD Gaming welcome and rules setup'});
+      madeChannels++;
+     }
+     return channel;
+    };
+    const welcome=await ensureWelcomeChannel('welcome','Welcome and server introduction');
+    const rules=await ensureWelcomeChannel('rules','Community rules');
+    await ensureStarterPanels(i.guild,{welcome,rules});
+    result={madeRoles:0,madeCategories:0,madeChannels};
    } else {
     result=await runBaseSetup(i.guild);
     await ensureStarterPanels(i.guild);
-
    }
    return i.editReply('✅ LSPD setup finished without deleting anything.\n**New roles:** '+result.madeRoles+'\n**New categories:** '+result.madeCategories+'\n**New channels:** '+result.madeChannels+'\nExisting matching items were kept.');
   }catch(e){console.error('Setup command failed:',e);return i.editReply('⚠️ Setup stopped due to a permissions or Discord API issue. Check that the bot has Manage Roles and Manage Channels, and that its role is above the roles it should manage.');}
