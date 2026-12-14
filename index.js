@@ -16,6 +16,7 @@ const commands = [
  new SlashCommandBuilder().setName('lspd-setup').setDescription('Create the LSPD Gaming server layout (keeps existing channels and roles)').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
  new SlashCommandBuilder().setName('lspd-welcome-setup').setDescription('Create welcome and rules channels and post starter panels').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
  new SlashCommandBuilder().setName('lspd-staff-setup').setDescription('Create staff roles and private staff channels').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+ new SlashCommandBuilder().setName('lspd-audit').setDescription('Safely check for duplicate LSPD roles, categories, and channels').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
  new SlashCommandBuilder().setName('lspd-cleanup-fivem').setDescription('Remove the FiveM chat channel from this server').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
 ].map(c=>c.toJSON());
 
@@ -110,6 +111,23 @@ client.on('interactionCreate',async i=>{
  if(i.commandName==='suggest'){const idea=i.options.getString('idea',true),embed=new EmbedBuilder().setColor(0x1f4e79).setTitle('💡 Community Suggestion').setDescription(idea).addFields({name:'Submitted by',value:String(i.user)}).setTimestamp();
   if(suggestionsChannelId){const ch=await client.channels.fetch(suggestionsChannelId).catch(()=>null);if(ch&&ch.isTextBased()){await ch.send({embeds:[embed]});return i.reply({content:'Suggestion submitted. Thanks!',ephemeral:true});}}
   return i.reply({content:'Suggestion received! Configure SUGGESTIONS_CHANNEL_ID in Render to route it to a channel.\n\n'+idea,ephemeral:true});}
+ if(i.commandName==='lspd-audit'){
+  if(!i.guild)return i.reply({content:'Use this command inside your LSPD Gaming server.',ephemeral:true});
+  if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))return i.reply({content:'You need Manage Server permission to run this audit.',ephemeral:true});
+  const countDuplicates=(items,key)=>{const counts=new Map();for(const item of items){const value=key(item);counts.set(value,(counts.get(value)||0)+1);}return [...counts.entries()].filter(([,n])=>n>1).map(([name,n])=>name+' × '+n);};
+  const targetCategoryNames=layout.map(x=>x.category),targetChannelNames=layout.flatMap(x=>x.channels.map(c=>c[0])),targetRoleNames=roleSpecs.map(x=>x.name);
+  const duplicates={
+   categories:countDuplicates(i.guild.channels.cache.filter(c=>c.type===ChannelType.GuildCategory&&targetCategoryNames.includes(c.name)).values(),c=>c.name),
+   channels:countDuplicates(i.guild.channels.cache.filter(c=>c.type===ChannelType.GuildText&&targetChannelNames.includes(c.name)).values(),c=>c.name),
+   roles:countDuplicates(i.guild.roles.cache.filter(r=>targetRoleNames.includes(r.name)).values(),r=>r.name)
+  };
+  const embed=new EmbedBuilder().setColor(duplicates.categories.length||duplicates.channels.length||duplicates.roles.length?0xf59e0b:0x16a34a).setTitle('🔎 LSPD Gaming Server Audit').setDescription('Read-only scan completed. No roles, channels, or categories were changed or deleted.').addFields(
+   {name:'Duplicate matching categories',value:duplicates.categories.join('\\n')||'None found',inline:false},
+   {name:'Duplicate matching channels',value:duplicates.channels.join('\\n')||'None found',inline:false},
+   {name:'Duplicate matching roles',value:duplicates.roles.join('\\n')||'None found',inline:false}
+  ).setFooter({text:'Review results manually before removing anything.'}).setTimestamp();
+  return i.reply({embeds:[embed],ephemeral:true});
+ }
  if(i.commandName==='lspd-cleanup-fivem'){
   if(!i.guild)return i.reply({content:'Use this command inside your LSPD Gaming server.',ephemeral:true});
   if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))return i.reply({content:'You need Manage Server permission to run cleanup.',ephemeral:true});
