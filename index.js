@@ -11,7 +11,8 @@ const commands = [
  new SlashCommandBuilder().setName('suggest').setDescription('Submit a community suggestion').addStringOption(o=>o.setName('idea').setDescription('Your suggestion').setRequired(true).setMaxLength(1000)),
  new SlashCommandBuilder().setName('lspd-setup').setDescription('Create the LSPD Gaming server layout (keeps existing channels and roles)').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
  new SlashCommandBuilder().setName('lspd-welcome-setup').setDescription('Create welcome and rules channels and post starter panels').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
- new SlashCommandBuilder().setName('lspd-staff-setup').setDescription('Create staff roles and private staff channels').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+ new SlashCommandBuilder().setName('lspd-staff-setup').setDescription('Create staff roles and private staff channels').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+ new SlashCommandBuilder().setName('lspd-cleanup-fivem').setDescription('Remove the FiveM chat channel from this server').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
 ].map(c=>c.toJSON());
 
 const client = new Client({intents:[GatewayIntentBits.Guilds]});
@@ -35,7 +36,7 @@ const roleSpecs = [
 const layout = [
  {category:'🚔 LSPD INFORMATION',channels:[['welcome','Welcome and server introduction'],['rules','Community rules'],['announcements','Official community announcements'],['server-info','Server information and links']]},
  {category:'💬 COMMUNITY',channels:[['general-chat','Community conversations'],['introductions','Introduce yourself'],['media-and-clips','Share gaming clips and screenshots'],['suggestions','Community ideas and suggestions']]},
- {category:'🚓 PATROL & ROLEPLAY',channels:[['patrol-chat','Patrol planning and discussion'],['lspdfr-support','LSPDFR help and support'],['mod-releases','Share mods and releases'],['fiveM-chat','FiveM discussion']]},
+ {category:'🚓 PATROL & ROLEPLAY',channels:[['patrol-chat','Patrol planning and discussion'],['lspdfr-support','LSPDFR help and support'],['mod-releases','Share mods and releases']]},
  {category:'🛡️ STAFF WORKSHOP',staff:true,channels:[['staff-chat','Private staff discussion'],['staff-logs','Staff notes and logs'],['staff-meetings','Staff planning and meetings']]}
 ];
 
@@ -76,12 +77,20 @@ async function runBaseSetup(guild){
 client.on('interactionCreate',async i=>{
  if(!i.isChatInputCommand())return;
  if(i.commandName==='lspd-help')return i.reply({ephemeral:true,embeds:[new EmbedBuilder().setColor(0x1f4e79).setTitle('🚔 LSPD Gaming Bot Help').setDescription('/lspd-about — Community information\n/mod-guide — Moderator guidance\n/patrol-ideas — Roleplay scenarios\n/suggest — Submit an idea\n/lspd-setup — Create the full server layout\n/lspd-welcome-setup — Set up welcome and rules panels\n/lspd-staff-setup — Create staff roles and private areas').setFooter({text:'Serve. Protect. Patrol.'})]});
- if(i.commandName==='lspd-about')return i.reply({embeds:[new EmbedBuilder().setColor(0x1f4e79).setTitle('🚔 LSPD Gaming').setDescription('A community for LSPDFR, GTA V law-enforcement roleplay, FiveM, patrol stories, and gaming.\n\n**Serve. Protect. Patrol.**')]});
+ if(i.commandName==='lspd-about')return i.reply({embeds:[new EmbedBuilder().setColor(0x1f4e79).setTitle('🚔 LSPD Gaming').setDescription('A community for LSPDFR, GTA V single-player law-enforcement roleplay, patrol stories, mods, and gaming.\n\n**Serve. Protect. Patrol.**')]});
  if(i.commandName==='mod-guide')return i.reply({ephemeral:true,embeds:[new EmbedBuilder().setColor(0x1f4e79).setTitle('🛡️ Moderator Quick Guide').setDescription('• Stay calm, fair, and respectful.\n• Review context before action.\n• Warn before escalating when appropriate.\n• Document significant moderation actions.\n• Keep staff discussions confidential.\n• Escalate serious concerns to leadership.')]});
  if(i.commandName==='patrol-ideas'){const ideas=['Routine traffic patrol with realistic stops.','Respond to a reckless driver report and gather details.','Coordinate a multi-unit patrol.','Community safety neighborhood patrol.','Practice dispatch communication and radio traffic.'];return i.reply({embeds:[new EmbedBuilder().setColor(0x1f4e79).setTitle('🚓 Patrol Scenario Ideas').setDescription(ideas.map((x,n)=>(n+1)+'. '+x).join('\n'))]});}
  if(i.commandName==='suggest'){const idea=i.options.getString('idea',true),embed=new EmbedBuilder().setColor(0x1f4e79).setTitle('💡 Community Suggestion').setDescription(idea).addFields({name:'Submitted by',value:String(i.user)}).setTimestamp();
   if(suggestionsChannelId){const ch=await client.channels.fetch(suggestionsChannelId).catch(()=>null);if(ch&&ch.isTextBased()){await ch.send({embeds:[embed]});return i.reply({content:'Suggestion submitted. Thanks!',ephemeral:true});}}
   return i.reply({content:'Suggestion received! Configure SUGGESTIONS_CHANNEL_ID in Render to route it to a channel.\n\n'+idea,ephemeral:true});}
+ if(i.commandName==='lspd-cleanup-fivem'){
+  if(!i.guild)return i.reply({content:'Use this command inside your LSPD Gaming server.',ephemeral:true});
+  if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))return i.reply({content:'You need Manage Server permission to run cleanup.',ephemeral:true});
+  const oldChannel=i.guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.name.toLowerCase()==='fivem-chat');
+  if(!oldChannel)return i.reply({content:'No FiveM chat channel was found. Nothing was changed.',ephemeral:true});
+  await oldChannel.delete('LSPD Gaming is focused on LSPDFR single-player; FiveM chat removed by server admin.');
+  return i.reply({content:'✅ Removed the FiveM chat channel. Other channels and categories were left untouched.',ephemeral:true});
+ }
  if(['lspd-setup','lspd-welcome-setup','lspd-staff-setup'].includes(i.commandName)){
   if(!i.guild)return i.reply({content:'Use this command inside your LSPD Gaming server.',ephemeral:true});
   if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))return i.reply({content:'You need Manage Server permission to run setup.',ephemeral:true});
@@ -101,7 +110,7 @@ client.on('interactionCreate',async i=>{
     if(i.commandName==='lspd-welcome-setup'){
      const welcome=i.guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.name==='welcome');
      const rules=i.guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.name==='rules');
-     if(welcome)await welcome.send({embeds:[new EmbedBuilder().setColor(0x1f4e79).setTitle('🚔 Welcome to LSPD Gaming').setDescription('Welcome to the community! Whether you play LSPDFR, GTA V, or FiveM, we are glad to have you here.\n\nIntroduce yourself, connect with fellow gamers, and enjoy your patrols. Please read the rules before participating.').setFooter({text:'Serve. Protect. Patrol.'})]});
+     if(welcome)await welcome.send({embeds:[new EmbedBuilder().setColor(0x1f4e79).setTitle('🚔 Welcome to LSPD Gaming').setDescription('Welcome to the community! Whether you play LSPDFR and GTA V single-player, we are glad to have you here.\n\nIntroduce yourself, connect with fellow gamers, and enjoy your patrols. Please read the rules before participating.').setFooter({text:'Serve. Protect. Patrol.'})]});
      if(rules)await rules.send({embeds:[new EmbedBuilder().setColor(0x1f4e79).setTitle('📋 LSPD Gaming Community Rules').setDescription('1. Treat every member with respect.\n2. No harassment, hate speech, or personal attacks.\n3. Keep content and discussions appropriate for the community.\n4. No spam or unsolicited advertising.\n5. Follow Discord Terms and Community Guidelines.\n6. Use the correct channels and keep topics relevant.\n7. Listen to staff and report concerns privately.\n8. Do not share private information.\n\nBy participating, you agree to follow these rules.') ]});
     }
    }
