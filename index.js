@@ -51,19 +51,24 @@ async function ensureRole(guild,spec){
 }
 async function ensureCategory(guild,name,staffRoles){
  let category=guild.channels.cache.find(c=>c.type===ChannelType.GuildCategory&&c.name===name);
- if(!category){
-  const overwrites=staffRoles?[
-   {id:guild.id,deny:[PermissionFlagsBits.ViewChannel]},
-   ...staffRoles.map(r=>({id:r.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]}))
-  ]:undefined;
-  category=await guild.channels.create({name,type:ChannelType.GuildCategory,permissionOverwrites:overwrites,reason:'LSPD Gaming setup'});
+ const overwrites=staffRoles?[
+  {id:guild.id,deny:[PermissionFlagsBits.ViewChannel]},
+  ...staffRoles.map(r=>({id:r.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]}))
+ ]:undefined;
+ if(!category) category=await guild.channels.create({name,type:ChannelType.GuildCategory,permissionOverwrites:overwrites,reason:'LSPD Gaming setup'});
+ else if(staffRoles){
+  // Reconcile only the intended staff access entries; preserve other category permissions.
+  await category.permissionOverwrites.edit(guild.id,{ViewChannel:false},{reason:'Keep LSPD staff category private'});
+  for(const role of staffRoles) await category.permissionOverwrites.edit(role.id,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true},{reason:'Grant LSPD staff access'});
  }
  return category;
 }
 async function ensureTextChannel(guild,name,category,topic){
  let ch=guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.name===name);
  if(!ch) ch=await guild.channels.create({name,type:ChannelType.GuildText,parent:category.id,topic,reason:'LSPD Gaming setup'});
- else if(category&&ch.parentId!==category.id) await ch.setParent(category.id,{lockPermissions:false,reason:'Organize LSPD Gaming channels'});
+ else if(category&&ch.parentId!==category.id) await ch.setParent(category.id,{lockPermissions:!!category.permissionOverwrites.cache.has(guild.id),reason:'Organize LSPD Gaming channels'});
+ // Staff channels inherit the category's access controls so a stale channel override cannot expose them.
+ if(category?.name==='🛡️ STAFF WORKSHOP'&&ch.parentId===category.id) await ch.lockPermissions().catch(()=>null);
  return ch;
 }
 async function ensureStarterPanels(guild, suppliedChannels={}){
