@@ -1,14 +1,19 @@
-const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, EmbedBuilder, ChannelType, PermissionFlagsBits } = require('discord.js');
 const express = require('express');
 const token = process.env.DISCORD_TOKEN, clientId = process.env.CLIENT_ID, guildId = process.env.GUILD_ID, suggestionsChannelId = process.env.SUGGESTIONS_CHANNEL_ID;
 if (!token || !clientId) { console.error('Missing DISCORD_TOKEN or CLIENT_ID'); process.exit(1); }
+
 const commands = [
  new SlashCommandBuilder().setName('lspd-help').setDescription('Show LSPD Gaming bot commands'),
  new SlashCommandBuilder().setName('lspd-about').setDescription('Learn about LSPD Gaming'),
  new SlashCommandBuilder().setName('mod-guide').setDescription('Show a basic moderator guide'),
  new SlashCommandBuilder().setName('patrol-ideas').setDescription('Get roleplay patrol scenario ideas'),
- new SlashCommandBuilder().setName('suggest').setDescription('Submit a community suggestion').addStringOption(o=>o.setName('idea').setDescription('Your suggestion').setRequired(true).setMaxLength(1000))
+ new SlashCommandBuilder().setName('suggest').setDescription('Submit a community suggestion').addStringOption(o=>o.setName('idea').setDescription('Your suggestion').setRequired(true).setMaxLength(1000)),
+ new SlashCommandBuilder().setName('lspd-setup').setDescription('Create the LSPD Gaming server layout (keeps existing channels and roles)').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+ new SlashCommandBuilder().setName('lspd-welcome-setup').setDescription('Create welcome and rules channels and post starter panels').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+ new SlashCommandBuilder().setName('lspd-staff-setup').setDescription('Create staff roles and private staff channels').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
 ].map(c=>c.toJSON());
+
 const client = new Client({intents:[GatewayIntentBits.Guilds]});
 client.once('ready',async()=>{
  console.log('Logged in as '+client.user.tag);
@@ -17,16 +22,94 @@ client.once('ready',async()=>{
  else { await rest.put(Routes.applicationCommands(clientId),{body:commands}); console.log('Global commands registered; they may take a little time to appear'); } }
  catch(e){console.error('Command registration failed:',e);}
 });
+
+const roleSpecs = [
+ {name:'LSPD | Chief of Police',color:0x172554,hoist:true},
+ {name:'LSPD | Command Staff',color:0x1d4ed8,hoist:true},
+ {name:'LSPD | Supervisor',color:0x2563eb,hoist:true},
+ {name:'LSPD | Officer',color:0x3b82f6,hoist:true},
+ {name:'LSPD | Recruit',color:0x60a5fa,hoist:true},
+ {name:'LSPD | Dispatcher',color:0x0f766e,hoist:true},
+ {name:'LSPD | Community Member',color:0x64748b,hoist:false}
+];
+const layout = [
+ {category:'🚔 LSPD INFORMATION',channels:[['welcome','Welcome and server introduction'],['rules','Community rules'],['announcements','Official community announcements'],['server-info','Server information and links']]},
+ {category:'💬 COMMUNITY',channels:[['general-chat','Community conversations'],['introductions','Introduce yourself'],['media-and-clips','Share gaming clips and screenshots'],['suggestions','Community ideas and suggestions']]},
+ {category:'🚓 PATROL & ROLEPLAY',channels:[['patrol-chat','Patrol planning and discussion'],['lspdfr-support','LSPDFR help and support'],['mod-releases','Share mods and releases'],['fiveM-chat','FiveM discussion']]},
+ {category:'🛡️ STAFF WORKSHOP',staff:true,channels:[['staff-chat','Private staff discussion'],['staff-logs','Staff notes and logs'],['staff-meetings','Staff planning and meetings']]}
+];
+
+async function ensureRole(guild,spec){
+ let role=guild.roles.cache.find(r=>r.name===spec.name);
+ if(!role) role=await guild.roles.create({name:spec.name,color:spec.color,hoist:spec.hoist,reason:'LSPD Gaming setup'});
+ return role;
+}
+async function ensureCategory(guild,name,staffRoles){
+ let category=guild.channels.cache.find(c=>c.type===ChannelType.GuildCategory&&c.name===name);
+ if(!category){
+  const overwrites=staffRoles?[
+   {id:guild.id,deny:[PermissionFlagsBits.ViewChannel]},
+   ...staffRoles.map(r=>({id:r.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]}))
+  ]:undefined;
+  category=await guild.channels.create({name,type:ChannelType.GuildCategory,permissionOverwrites:overwrites,reason:'LSPD Gaming setup'});
+ }
+ return category;
+}
+async function ensureTextChannel(guild,name,category,topic){
+ let ch=guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.name===name);
+ if(!ch) ch=await guild.channels.create({name,type:ChannelType.GuildText,parent:category.id,topic,reason:'LSPD Gaming setup'});
+ else if(category&&ch.parentId!==category.id) await ch.setParent(category.id,{lockPermissions:false,reason:'Organize LSPD Gaming channels'});
+ return ch;
+}
+async function runBaseSetup(guild){
+ let madeRoles=0,madeCategories=0,madeChannels=0;
+ const roles=[];
+ for(const spec of roleSpecs){const before=guild.roles.cache.some(r=>r.name===spec.name);const role=await ensureRole(guild,spec);if(!before)madeRoles++;if(spec.name!=='LSPD | Community Member')roles.push(role);}
+ for(const group of layout){
+  const before=guild.channels.cache.some(c=>c.type===ChannelType.GuildCategory&&c.name===group.category);
+  const cat=await ensureCategory(guild,group.category,group.staff?roles:null);if(!before)madeCategories++;
+  for(const [name,topic] of group.channels){const beforeCh=guild.channels.cache.some(c=>c.type===ChannelType.GuildText&&c.name===name);await ensureTextChannel(guild,name,cat,topic);if(!beforeCh)madeChannels++;}
+ }
+ return {madeRoles,madeCategories,madeChannels};
+}
+
 client.on('interactionCreate',async i=>{
  if(!i.isChatInputCommand())return;
- if(i.commandName==='lspd-help')return i.reply({ephemeral:true,embeds:[new EmbedBuilder().setColor(0x1f4e79).setTitle('🚔 LSPD Gaming Bot Help').setDescription('/lspd-about — Community information\n/mod-guide — Moderator guidance\n/patrol-ideas — Roleplay scenarios\n/suggest — Submit an idea').setFooter({text:'Serve. Protect. Patrol.'})]});
+ if(i.commandName==='lspd-help')return i.reply({ephemeral:true,embeds:[new EmbedBuilder().setColor(0x1f4e79).setTitle('🚔 LSPD Gaming Bot Help').setDescription('/lspd-about — Community information\n/mod-guide — Moderator guidance\n/patrol-ideas — Roleplay scenarios\n/suggest — Submit an idea\n/lspd-setup — Create the full server layout\n/lspd-welcome-setup — Set up welcome and rules panels\n/lspd-staff-setup — Create staff roles and private areas').setFooter({text:'Serve. Protect. Patrol.'})]});
  if(i.commandName==='lspd-about')return i.reply({embeds:[new EmbedBuilder().setColor(0x1f4e79).setTitle('🚔 LSPD Gaming').setDescription('A community for LSPDFR, GTA V law-enforcement roleplay, FiveM, patrol stories, and gaming.\n\n**Serve. Protect. Patrol.**')]});
  if(i.commandName==='mod-guide')return i.reply({ephemeral:true,embeds:[new EmbedBuilder().setColor(0x1f4e79).setTitle('🛡️ Moderator Quick Guide').setDescription('• Stay calm, fair, and respectful.\n• Review context before action.\n• Warn before escalating when appropriate.\n• Document significant moderation actions.\n• Keep staff discussions confidential.\n• Escalate serious concerns to leadership.')]});
  if(i.commandName==='patrol-ideas'){const ideas=['Routine traffic patrol with realistic stops.','Respond to a reckless driver report and gather details.','Coordinate a multi-unit patrol.','Community safety neighborhood patrol.','Practice dispatch communication and radio traffic.'];return i.reply({embeds:[new EmbedBuilder().setColor(0x1f4e79).setTitle('🚓 Patrol Scenario Ideas').setDescription(ideas.map((x,n)=>(n+1)+'. '+x).join('\n'))]});}
  if(i.commandName==='suggest'){const idea=i.options.getString('idea',true),embed=new EmbedBuilder().setColor(0x1f4e79).setTitle('💡 Community Suggestion').setDescription(idea).addFields({name:'Submitted by',value:String(i.user)}).setTimestamp();
- if(suggestionsChannelId){const ch=await client.channels.fetch(suggestionsChannelId).catch(()=>null);if(ch&&ch.isTextBased()){await ch.send({embeds:[embed]});return i.reply({content:'Suggestion submitted. Thanks!',ephemeral:true});}}
- return i.reply({content:'Suggestion received! Configure SUGGESTIONS_CHANNEL_ID in Render to route it to a channel.\n\n'+idea,ephemeral:true});}
+  if(suggestionsChannelId){const ch=await client.channels.fetch(suggestionsChannelId).catch(()=>null);if(ch&&ch.isTextBased()){await ch.send({embeds:[embed]});return i.reply({content:'Suggestion submitted. Thanks!',ephemeral:true});}}
+  return i.reply({content:'Suggestion received! Configure SUGGESTIONS_CHANNEL_ID in Render to route it to a channel.\n\n'+idea,ephemeral:true});}
+ if(['lspd-setup','lspd-welcome-setup','lspd-staff-setup'].includes(i.commandName)){
+  if(!i.guild)return i.reply({content:'Use this command inside your LSPD Gaming server.',ephemeral:true});
+  if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))return i.reply({content:'You need Manage Server permission to run setup.',ephemeral:true});
+  await i.deferReply({ephemeral:true});
+  try{
+   let result;
+   if(i.commandName==='lspd-staff-setup'){
+    let madeRoles=0,madeCategories=0,madeChannels=0;
+    const staffSpecs=roleSpecs.slice(0,3),staffRoles=[];
+    for(const spec of staffSpecs){const existed=i.guild.roles.cache.some(r=>r.name===spec.name);const role=await ensureRole(i.guild,spec);if(!existed)madeRoles++;staffRoles.push(role);}
+    const group=layout.find(x=>x.staff),existedCat=i.guild.channels.cache.some(c=>c.type===ChannelType.GuildCategory&&c.name===group.category);
+    const cat=await ensureCategory(i.guild,group.category,staffRoles);if(!existedCat)madeCategories++;
+    for(const [name,topic] of group.channels){const existed=i.guild.channels.cache.some(c=>c.type===ChannelType.GuildText&&c.name===name);await ensureTextChannel(i.guild,name,cat,topic);if(!existed)madeChannels++;}
+    result={madeRoles,madeCategories,madeChannels};
+   } else {
+    result=await runBaseSetup(i.guild);
+    if(i.commandName==='lspd-welcome-setup'){
+     const welcome=i.guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.name==='welcome');
+     const rules=i.guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.name==='rules');
+     if(welcome)await welcome.send({embeds:[new EmbedBuilder().setColor(0x1f4e79).setTitle('🚔 Welcome to LSPD Gaming').setDescription('Welcome to the community! Whether you play LSPDFR, GTA V, or FiveM, we are glad to have you here.\n\nIntroduce yourself, connect with fellow gamers, and enjoy your patrols. Please read the rules before participating.').setFooter({text:'Serve. Protect. Patrol.'})]});
+     if(rules)await rules.send({embeds:[new EmbedBuilder().setColor(0x1f4e79).setTitle('📋 LSPD Gaming Community Rules').setDescription('1. Treat every member with respect.\n2. No harassment, hate speech, or personal attacks.\n3. Keep content and discussions appropriate for the community.\n4. No spam or unsolicited advertising.\n5. Follow Discord Terms and Community Guidelines.\n6. Use the correct channels and keep topics relevant.\n7. Listen to staff and report concerns privately.\n8. Do not share private information.\n\nBy participating, you agree to follow these rules.') ]});
+    }
+   }
+   return i.editReply('✅ LSPD setup finished without deleting anything.\n**New roles:** '+result.madeRoles+'\n**New categories:** '+result.madeCategories+'\n**New channels:** '+result.madeChannels+'\nExisting matching items were kept.');
+  }catch(e){console.error('Setup command failed:',e);return i.editReply('⚠️ Setup stopped due to a permissions or Discord API issue. Check that the bot has Manage Roles and Manage Channels, and that its role is above the roles it should manage.');}
+ }
 });
+
 const app=express();app.get('/',(_req,res)=>res.send('LSPD Gaming Discord bot is running.'));
 app.get('/health',(_req,res)=>res.status(client.isReady()?200:503).json({status:client.isReady()?'ok':'starting',botReady:client.isReady()}));
 const port=process.env.PORT||10000;app.listen(port,'0.0.0.0',()=>console.log('Health server listening on '+port));
